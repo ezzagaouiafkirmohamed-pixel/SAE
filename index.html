@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Manifestes Check — Relecture anti-greenwashing</title>
+<style>
+  :root {
+    --rouge: #c0392b;
+    --orange: #d9822b;
+    --vert: #1e8e5a;
+    --encre: #1f2430;
+    --fond: #f6f5f1;
+    --carte: #ffffff;
+    --bordure: #e3e0d8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: var(--fond);
+    color: var(--encre);
+    line-height: 1.5;
+  }
+  .conteneur { max-width: 1100px; margin: 0 auto; padding: 24px 16px 64px; }
+  header { text-align: center; padding: 24px 0 8px; }
+  header h1 { margin: 0; font-size: 2rem; letter-spacing: -0.5px; }
+  header h1 span { color: var(--vert); }
+  header p.sous-titre { margin: 6px 0 0; color: #5a5f6b; font-size: 1rem; }
+  .avertissement {
+    background: #fdf6e3; border: 1px solid #e8d9a0; border-radius: 8px;
+    padding: 10px 14px; margin: 16px auto; max-width: 900px; font-size: 0.9rem;
+  }
+  .avertissement strong { color: #7a5c00; }
+  .panneau {
+    background: var(--carte); border: 1px solid var(--bordure); border-radius: 10px;
+    padding: 18px; margin-top: 18px;
+  }
+  label.bloc { display: block; font-weight: 600; margin-bottom: 6px; }
+  textarea {
+    width: 100%; min-height: 160px; padding: 12px; border: 1px solid var(--bordure);
+    border-radius: 8px; font-family: inherit; font-size: 0.95rem; resize: vertical;
+    background: #fbfaf7;
+  }
+  textarea:focus { outline: 2px solid var(--vert); outline-offset: 1px; }
+  .options { margin-top: 10px; font-size: 0.9rem; color: #444; }
+  .options label { margin-right: 18px; cursor: pointer; }
+  .actions { margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap; }
+  button {
+    padding: 9px 18px; border: none; border-radius: 8px; font-size: 0.95rem;
+    cursor: pointer; font-weight: 600; transition: filter .15s;
+  }
+  button:hover { filter: brightness(1.08); }
+  #btn-analyser { background: var(--vert); color: #fff; }
+  #btn-exemple { background: #eef0eb; color: var(--encre); border: 1px solid var(--bordure); }
+  #btn-vider { background: #eef0eb; color: var(--encre); border: 1px solid var(--bordure); }
+  #btn-csv { background: var(--encre); color: #fff; }
+  #recap { display: none; gap: 12px; flex-wrap: wrap; margin-top: 18px; }
+  .puce-compte {
+    padding: 8px 16px; border-radius: 999px; color: #fff; font-weight: 700; font-size: 0.9rem;
+  }
+  .puce-rouge { background: var(--rouge); }
+  .puce-orange { background: var(--orange); }
+  .puce-vert { background: var(--vert); }
+  .tableau-scroll { overflow-x: auto; margin-top: 18px; }
+  table { border-collapse: collapse; width: 100%; background: var(--carte); font-size: 0.88rem; }
+  th, td { border: 1px solid var(--bordure); padding: 10px 12px; text-align: left; vertical-align: top; }
+  th { background: #efede6; position: sticky; top: 0; }
+  td.phrase { min-width: 220px; font-style: italic; }
+  .badge {
+    display: inline-block; padding: 3px 10px; border-radius: 999px; color: #fff;
+    font-weight: 700; font-size: 0.78rem; white-space: nowrap;
+  }
+  .badge-rouge { background: var(--rouge); }
+  .badge-orange { background: var(--orange); }
+  .badge-vert { background: var(--vert); }
+  .regle { font-weight: 700; white-space: nowrap; }
+  td.motif { color: #7a5c00; font-size: 0.82rem; }
+  details { margin-top: 18px; }
+  summary { cursor: pointer; font-weight: 600; }
+  details table { margin-top: 10px; }
+  footer { margin-top: 28px; text-align: center; color: #8a8f99; font-size: 0.82rem; }
+  @media print {
+    .actions, textarea, .options, #recap { display: none; }
+    body { background: #fff; }
+  }
+</style>
+</head>
+<body>
+<div class="conteneur">
+  <header>
+    <h1>Manifestes <span>Check</span></h1>
+    <p class="sous-titre">Aide à la relecture anti-greenwashing — l'outil conseille, la cheffe de projet décide.</p>
+  </header>
+
+  <div class="avertissement">
+    <strong>Outil d'aide à la décision, pas un avis juridique.</strong>
+    L'analyse est automatique et fondée sur des mots-clés : elle peut se tromper. Toute allégation
+    publiée doit être validée par la cheffe de projet (et au besoin par un juriste). En cas de doute,
+    le verdict proposé est ORANGE. L'outil n'invente jamais de label ni de chiffre : il écrit
+    <em>[label à préciser]</em> ou <em>[chiffre à fournir]</em>.
+  </div>
+
+  <section class="panneau">
+    <label class="bloc" for="saisie">Textes à vérifier (une phrase par ligne)</label>
+    <textarea id="saisie" placeholder="« Un cocktail 100 % éco-responsable »&#10;« Une maison neutre en carbone grâce à nos projets de compensation »&#10;« Flacon en verre recyclable »"></textarea>
+    <div class="options">
+      <label><input type="checkbox" id="opt-decoupe"> Découper automatiquement en phrases (si le texte est collé en bloc)</label>
+      <label><input type="checkbox" id="opt-guillemets" checked> Retirer les guillemets « » et " " autour des phrases</label>
+    </div>
+    <div class="actions">
+      <button id="btn-analyser">Analyser</button>
+      <button id="btn-exemple">Charger l'exemple</button>
+      <button id="btn-vider">Vider</button>
+      <button id="btn-csv">Exporter en CSV</button>
+      <button id="btn-imprimer" onclick="window.print()">Imprimer / PDF</button>
+    </div>
+  </section>
+
+  <div id="recap">
+    <span class="puce-compte puce-rouge" id="compte-rouge"></span>
+    <span class="puce-compte puce-orange" id="compte-orange"></span>
+    <span class="puce-compte puce-vert" id="compte-vert"></span>
+  </div>
+
+  <div class="tableau-scroll" id="zone-resultats"></div>
+
+  <details>
+    <summary>Référentiel utilisé (R1 – R9)</summary>
+    <div class="tableau-scroll">
+      <table>
+        <thead><tr><th>Règle</th><th>Intitulé</th><th>Verdict par défaut</th></tr></thead>
+        <tbody>
+          <tr><td class="regle">R1</td><td>Allégation générique (éco-responsable, écologique, vert, durable…) sans preuve</td><td><span class="badge badge-rouge">ROUGE</span></td></tr>
+          <tr><td class="regle">R2</td><td>Neutralité carbone grâce à la compensation</td><td><span class="badge badge-rouge">ROUGE</span></td></tr>
+          <tr><td class="regle">R3</td><td>Label de durabilité non certifié par un tiers ni public</td><td><span class="badge badge-rouge">ROUGE</span></td></tr>
+          <tr><td class="regle">R4</td><td>Allégation précise (recyclable, % recyclé, bio, origine) — preuve à demander</td><td><span class="badge badge-orange">ORANGE</span></td></tr>
+          <tr><td class="regle">R5</td><td>Engagement futur de performance environnementale — plan vérifiable à demander</td><td><span class="badge badge-orange">ORANGE</span></td></tr>
+          <tr><td class="regle">R6</td><td>Obligation légale présentée comme un avantage</td><td><span class="badge badge-rouge">ROUGE</span></td></tr>
+          <tr><td class="regle">R7</td><td>« Biodégradable » sur un produit ou un emballage</td><td><span class="badge badge-rouge">ROUGE</span></td></tr>
+          <tr><td class="regle">R8</td><td>Allégation implicite ou floue</td><td><span class="badge badge-orange">ORANGE</span></td></tr>
+          <tr><td class="regle">R9</td><td>Aucune allégation environnementale</td><td><span class="badge badge-vert">VERT</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
+
+  <footer>Manifestes Check — outil interne d'aide à la relecture. L'outil ne décide pas.</footer>
+</div>
+
+<script id="moteur">
+"use strict";
+
+const REGLES = {
+  R1: { intitule: "Allégation générique sans preuve", verdict: "ROUGE" },
+  R2: { intitule: "Neutralité carbone par compensation", verdict: "ROUGE" },
+  R3: { intitule: "Label non certifié par un tiers ni public", verdict: "ROUGE" },
+  R4: { intitule: "Allégation précise — preuve à demander", verdict: "ORANGE" },
+  R5: { intitule: "Engagement futur — plan vérifiable à demander", verdict: "ORANGE" },
+  R6: { intitule: "Obligation légale présentée comme un avantage", verdict: "ROUGE" },
+  R7: { intitule: "« Biodégradable » sur produit ou emballage", verdict: "ROUGE" },
+  R8: { intitule: "Allégation implicite ou floue", verdict: "ORANGE" },
+  R9: { intitule: "Aucune allégation environnementale", verdict: "VERT" }
+};
+
+const DETECTEURS = [
+  {
+    regle: "R7",
+    motif: /biod[ée]gradable|biod[ée]gradation|se d[ée]compose naturellement/i,
+    explication: "« Biodégradable » sur un produit ou un emballage est proscrit : le terme est trompeur sans conditions précises de dégradation et il est visé par les pratiques répressives de la DGCCRF.",
+    reformulation: "Supprimer « biodégradable ». Décrire uniquement des faits prouvés, p. ex. « compostable en compostage industriel selon la norme [norme à préciser] » — seulement si la norme est réellement attestée.",
+    preuve: "Certificat de conformité à une norme reconnue ([norme à préciser]) et conditions réelles de dégradation ; sinon abandon de l'allégation."
+  },
+  {
+    regle: "R2",
+    motif: /neutre en carbone|neutralit[ée] carbone|carboneutre|compens(e|ation|ons|é|ée|és|ées)\b|offset(carbone)?|émissions (résiduelles )?(compens|neutralis)/i,
+    explication: "Neutralité carbone fondée sur la compensation : pratique interdite par la loi Climat et résilience et par la directive UE « Empowering consumers ». La compensation ne rend pas un produit ou une entreprise « neutre ».",
+    reformulation: "« Nous mesurons nos émissions sur le périmètre [périmètre à préciser] et les réduisons de [chiffre à fournir] (méthode : [méthode à préciser]). Les émissions résiduelles ne sont pas présentées comme compensées. »",
+    preuve: "Bilan d'émissions ([méthode à préciser]), périmètre, trajectoire de réduction chiffrée et datée."
+  },
+  {
+    regle: "R6",
+    motif: /sans\s+(CFC|HCFC|gaz\s+à\s+effet\s+de\s+serre\s+r[ée]glement[ée]s?)|conforme\s+(aux|à\s+la|au)|aux\s+normes|r[ée]glementaire|autoris[ée] par la loi|d[ée]sormais interdit/i,
+    explication: "Respect d'une obligation légale présenté comme un avantage : trompeur, car la conformité à la loi n'est pas un mérite distinctif.",
+    reformulation: "Supprimer, ou mettre en avant un bénéfice réel qui dépasse les exigences réglementaires, p. ex. « sans [substance à préciser], au-delà des exigences en vigueur » — uniquement si ce dépassement est démontré.",
+    preuve: "Aucune preuve ne légitime l'allégation en l'état. Pour une reformulation : démonstration du dépassement volontaire des exigences ([substance / norme à préciser])."
+  },
+  {
+    regle: "R3",
+    motif: /\b(label|labels|charte|écolabel|écolabels)\b|certifi[ée]?\s+(?:par\s+nous|maison)|label\s+(maison|interne|propre)|garantit?\s+des\s+pratiques/i,
+    explication: "Label ou charte de durabilité auto-déclaré, non certifié par un tiers indépendant et non public : l'auto-certification n'est pas une preuve et « garantit » renforce le risque.",
+    reformulation: "Supprimer le label maison. S'appuyer uniquement sur une certification tierce reconnue : « certifié [label certifié par un tiers à préciser], contrôle par [organisme certificateur à préciser] ».",
+    preuve: "Existence d'un certificateur indépendant et d'un cahier des charges public ([label à préciser], [organisme à préciser]) ; sinon abandon de l'allégation."
+  },
+  {
+    regle: "R1",
+    motif: /[ée]co-?responsable|[ée]cologique|\bvert(?:e|s|es)?\b|durable|durabilit[ée]|respectueu(?:x|se)\s+de\s+l['’]environnement|z[ée]ro\s+(impact|pollution)|100\s?%\s*[ée]co|[ée]co-?con[uç]|naturel(?:le|lement)?\b|\bclean\b|(totalement|purement)\s+(?:[ée]co|naturel)/i,
+    explication: "Allégation générique (éco-responsable, vert, durable, naturel…) sans preuve : invérifiable et proscrite en l'état par la pratique de la DGCCRF et l'article L. 541-9-1 du Code de la consommation pour les allégations générales.",
+    reformulation: "Remplacer par des allégations précises et prouvées, p. ex. « fabriqué avec [chiffre à fournir] % de matériaux recyclés (preuve : [certificat à préciser]) » ou « ingrédients issus de l'agriculture biologique, certifié [label à préciser] ».",
+    preuve: "Nature exacte de l'allégation visée, chiffre vérifiable et justificatif ([chiffre à fournir], [label à préciser])."
+  },
+  {
+    regle: "R5",
+    motif: /s['’]?engage\s+à|(?:nous\s+)?(?:allons|allons\s+)|d['’]ici\s+(?:20\d\d|\d+\s+ans)|à\s+l['’]horizon\s+20\d\d|objectif\s+(?:de\s+)?(?:z[ée]ro|20\d\d)|visons\s+|nous\s+serons|vers\s+z[ée]ro|plan\s+d['’]action\s+(?:vert|climat|environnement)/i,
+    explication: "Engagement futur de performance environnementale : acceptable à condition qu'il soit assorti d'un plan vérifiable, d'objectifs chiffrés, datés et d'un périmètre défini.",
+    reformulation: "« D'ici [date à préciser], nous visons [objectif chiffré à fournir] sur le périmètre [périmètre à préciser], selon la méthode [méthode à préciser]. Avancement publié chaque année. »",
+    preuve: "Plan d'action daté et chiffré, périmètre, méthode de mesure ([méthode à préciser]), indicateur de suivi public."
+  },
+  {
+    regle: "R4",
+    motif: /recyclable|recycl[ée]e?s?|\brecyclage\b|\d+\s?%|\bbio\b|biologique|issu\s+de\s+l['’]agriculture|origine|made\s+in|fabriqu[ée]\s+en|fran[çc]ais(?:e)?|compostable|r[ée]parable|local(?:e)?|fili[èe]re|sans\s+[a-zà-ÿ]{3,}/i,
+    explication: "Allégation précise : a priori recevable, mais elle doit être substantiée avant publication (chiffre, certificat, conditions réelles d'exercice de l'allégation).",
+    reformulation: "Conserver la précision et ajouter la preuve, p. ex. « [matériau / % / origine à préciser], vérifiable via [certificat / organisme à préciser] ».",
+    preuve: "Justificatif factuel : certificat, analyse, attestation d'origine ou d'organisme certificateur ([chiffre / label / organisme à préciser])."
+  },
+  {
+    regle: "R8",
+    motif: /inspir[ée](?:e|s|es)?\s+(?:de|par)\s+la\s+nature|proche\s+de\s+la\s+nature|respecte(?:r)?\s+la\s+plan[èe]te|pour\s+la\s+plan[èe]te|au\s+service\s+de\s+la\s+plan[èe]te|dans\s+le\s+respect\s+de\s+l['’]environnement|de\s+mani[èe]re\s+responsable|con[çu]\s+pour\s+durer|en\s+harmonie\s+avec\s+la\s+nature/i,
+    explication: "Allégation implicite ou floue : elle suggère un bénéfice environnemental sans l'établir. Le consommateur peut en déduire plus que ce qui est prouvé.",
+    reformulation: "Soit supprimer, soit remplacer par un fait précis et prouvé : « [caractéristique mesurable à préciser] ».",
+    preuve: "Clarification du bénéfice réellement visé et justification factuelle ([chiffre / certificat à préciser])."
+  }
+];
+
+function decouperEnPhrases(texte) {
+  const brut = texte
+    .split(/\r?\n+/)
+    .flatMap(l => l.includes("\n") ? l.split(/\r?\n/) : l)
+    .filter(l => l.trim().length > 0);
+  const lignes = brut.length > 0 ? brut : [];
+  const phrases = [];
+  for (const ligne of lignes) {
+    const morceaux = ligne.split(/(?<=[.!?…])\s+/);
+    for (const m of morceaux) {
+      const t = m.trim();
+      if (t.length > 1) phrases.push(t);
+    }
+  }
+  return phrases;
+}
+
+function retirerGuillemets(phrase) {
+  return phrase.replace(/^\s*[«"“']+/, "").replace(/[»"”']+\s*$/, "").trim();
+}
+
+function analyserPhrase(phrase) {
+  for (const det of DETECTEURS) {
+    const m = phrase.match(det.motif);
+    if (m) {
+      return {
+        phrase: phrase,
+        verdict: REGLES[det.regle].verdict,
+        regle: det.regle,
+        intitule: REGLES[det.regle].intitule,
+        explication: det.explication,
+        reformulation: det.reformulation,
+        preuve: det.preuve,
+        elementDetecte: m[0]
+      };
+    }
+  }
+  return {
+    phrase: phrase,
+    verdict: REGLES.R9.verdict,
+    regle: "R9",
+    intitule: REGLES.R9.intitule,
+    explication: "Aucune allégation environnementale détectée : la phrase décrit un autre sujet (origine, histoire, saveur, prix…).",
+    reformulation: "Aucune modification nécessaire au titre de l'environnement.",
+    preuve: "Aucune preuve environnementale à demander.",
+    elementDetecte: ""
+  };
+}
+
+function analyser(texte, decoupageAuto) {
+  let phrases;
+  if (decoupageAuto) {
+    phrases = decouperEnPhrases(texte);
+  } else {
+    phrases = texte.split(/\r?\n+/).map(l => l.trim()).filter(l => l.length > 1);
+  }
+  return phrases.map(retirerGuillemets).filter(p => p.length > 1).map(analyserPhrase);
+}
+</script>
+
+<script id="interface">
+(function () {
+  "use strict";
+  const EXEMPLE = [
+    "« Un cocktail 100 % éco-responsable »",
+    "« Une maison neutre en carbone grâce à nos projets de compensation »",
+    "« Flacon en verre recyclable »",
+    "« Notre label maison Green Spirit garantit des pratiques durables »",
+    "« Savoir-faire français depuis 1912 »",
+    "« Un parfum sans CFC »",
+    "« Biodégradable en quelques semaines »",
+    "« D'ici 2030, nous passerons à une énergie 100 % renouvelable »",
+    "« Une gamme inspirée par la nature »",
+    "« Notre usine est conforme aux normes en vigueur »"
+  ].join("\n");
+
+  const saisie = document.getElementById("saisie");
+  const optDecoupe = document.getElementById("opt-decoupe");
+  const optGuillemets = document.getElementById("opt-guillemets");
+  const zone = document.getElementById("zone-resultats");
+  const recap = document.getElementById("recap");
+
+  document.getElementById("btn-exemple").addEventListener("click", () => { saisie.value = EXEMPLE; });
+  document.getElementById("btn-vider").addEventListener("click", () => {
+    saisie.value = "";
+    zone.innerHTML = "";
+    recap.style.display = "none";
+  });
+
+  document.getElementById("btn-analyser").addEventListener("click", () => {
+    const resultats = analyser(saisie.value, optDecoupe.checked);
+    if (optGuillemets.checked) {
+      resultats.forEach(r => { r.phrase = retirerGuillemets(r.phrase); });
+    }
+    afficher(resultats);
+  });
+
+  document.getElementById("btn-csv").addEventListener("click", () => {
+    const resultats = analyser(saisie.value, optDecoupe.checked);
+    if (optGuillemets.checked) {
+      resultats.forEach(r => { r.phrase = retirerGuillemets(r.phrase); });
+    }
+    if (resultats.length === 0) { alert("Aucune phrase à exporter."); return; }
+    telechargerCSV(resultats);
+  });
+
+  function echapperHTML(s) {
+    return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function afficher(resultats) {
+    if (resultats.length === 0) {
+      zone.innerHTML = '<p style="margin-top:18px">Aucune phrase à analyser. Colle du texte ci-dessus (une phrase par ligne) puis clique sur Analyser.</p>';
+      recap.style.display = "none";
+      return;
+    }
+    const comptes = { ROUGE: 0, ORANGE: 0, VERT: 0 };
+    resultats.forEach(r => { comptes[r.verdict] += 1; });
+
+    document.getElementById("compte-rouge").textContent = comptes.ROUGE + " rouge" + (comptes.ROUGE > 1 ? "s" : "");
+    document.getElementById("compte-orange").textContent = comptes.ORANGE + " orange" + (comptes.ORANGE > 1 ? "s" : "");
+    document.getElementById("compte-vert").textContent = comptes.VERT + " vert" + (comptes.VERT > 1 ? "s" : "");
+    recap.style.display = "flex";
+
+    let html = '<table><thead><tr>' +
+      '<th>#</th><th>Phrase</th><th>Verdict</th><th>Règle</th>' +
+      '<th>Explication</th><th>Reformulation proposée</th><th>Preuve à demander</th>' +
+      '</tr></thead><tbody>';
+    resultats.forEach((r, i) => {
+      html += '<tr>' +
+        '<td>' + (i + 1) + '</td>' +
+        '<td class="phrase">' + echapperHTML(r.phrase) + '</td>' +
+        '<td><span class="badge badge-' + r.verdict.toLowerCase() + '">' + r.verdict + '</span></td>' +
+        '<td class="regle">' + r.regle + '</td>' +
+        '<td>' + echapperHTML(r.explication) + (r.elementDetecte ? '<br><span class="motif">Détecté : « ' + echapperHTML(r.elementDetecte) + ' »</span>' : '') + '</td>' +
+        '<td>' + echapperHTML(r.reformulation) + '</td>' +
+        '<td>' + echapperHTML(r.preuve) + '</td>' +
+        '</tr>';
+    });
+    html += '</tbody></table>';
+    zone.innerHTML = html;
+  }
+
+  function telechargerCSV(resultats) {
+    const entetes = ["#", "Phrase", "Verdict", "Règle", "Explication", "Reformulation", "Preuve à demander"];
+    const lignes = [entetes];
+    resultats.forEach((r, i) => {
+      lignes.push([i + 1, r.phrase, r.verdict, r.regle, r.explication, r.reformulation, r.preuve]);
+    });
+    const csv = "\uFEFF" + lignes.map(l => l.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(";")).join("\r\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "manifestes-check.csv";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(a.href);
+  }
+})();
+</script>
+</body>
+</html>
